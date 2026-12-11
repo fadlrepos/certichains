@@ -1,0 +1,32 @@
+# image.yml: build and publish the image on every push to main
+name: Image Docker
+
+on:
+  push:
+    branches: [main]               # triggers on every push (or Pull Request merge) to main
+
+jobs:
+  image:
+    runs-on: ubuntu-latest         # a Linux machine provided by GitHub, wiped after each run
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Se connecter à Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.fadlallahbouchemla }}   # read from the repository secrets, never written here
+          password: ${{ secrets.DOCKERHUBTOKEN }}
+
+      - name: Préparer la construction
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construire et publier l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: VERSION=${{ github.sha }}         # the footer will show the commit
+          tags: |
+            ${{ secrets.fadlallahbouchemla }}/certichain-web:${{ github.sha }}
+            ${{ secrets.fadlallahbouchemla }}/certichain-web:latest

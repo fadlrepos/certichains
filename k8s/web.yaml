@@ -1,0 +1,48 @@
+# --- 1. The Deployment: 3 copies of the application ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3                # Kubernetes always keeps 3 web Pods alive
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: certichain-web:local    # image built on the PC and loaded into kind (4.1)
+          imagePullPolicy: IfNotPresent  # do not look for it on Docker Hub: it is already in the cluster
+          ports:
+            - containerPort: 5000
+          env:
+            - name: REDIS_HOST
+              value: redis           # the name of the Redis Service
+          readinessProbe:            # "ready to receive visitors?"
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:             # "still alive?" otherwise Kubernetes restarts the container
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+# --- 2. The Service: a stable name and address in front of the 3 Pods ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web                 # spreads the visitors across the Pods labelled app: web
+  ports:
+    - port: 5000             # Service port
+      targetPort: 5000       # Flask port in the container
