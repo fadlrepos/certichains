@@ -1,0 +1,17 @@
+{# verifier.html: the public page to verify a certificate #}
+{% extends "base.html" %}                 {# reuses the shared layout #}
+{% block contenu %}
+<h2>Vérification de {{ identifiant }}</h2>
+{% if attestation %}                      {# the certificate exists in Redis #}
+<p><strong>✅ Attestation trouvée</strong></p>
+<table>
+  <tr><th>Apprenant</th><td>{{ attestation.nom }}</td></tr>
+  <tr><th>Formation</th><td>{{ attestation.formation }}</td></tr>
+  <tr><th>Date de fin</th><td>{{ attestation.date_fin }}</td></tr>
+  <tr><th>Mention</th><td>{{ attestation.mention }}</td></tr>
+  <tr><th>Émise le</th><td>{{ attestation.emise_le }}</td></tr>
+</table>
+{% else %}                                {# no record with this ID #}
+<p><strong>❌ Attestation inconnue</strong> : aucun document émis par CertiChain ne porte cet identifiant.</p>
+{% endif %}
+{% endblock %}
