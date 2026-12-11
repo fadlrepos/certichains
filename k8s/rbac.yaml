@@ -1,0 +1,29 @@
+# --- 1. The identity: a service account for an auditor ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auditeur
+---
+# --- 2. The rights: read Pods and their logs, nothing else ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role                   # a Role applies to a single namespace (here certichain)
+metadata:
+  name: lecture-pods
+rules:
+  - apiGroups: [""]          # "" = the core Kubernetes group (Pods, Services...)
+    resources: ["pods", "pods/log"]       # Pods and their logs
+    verbs: ["get", "list", "watch"]       # read only: no create, no update, no delete
+---
+# --- 3. The link: give these rights to the auditor ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: auditeur-lecture-pods
+subjects:
+  - kind: ServiceAccount
+    name: auditeur
+    namespace: certichain
+roleRef:
+  kind: Role
+  name: lecture-pods
+  apiGroup: rbac.authorization.k8s.io

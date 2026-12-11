@@ -1,0 +1,54 @@
+# --- 1. The storage: a 1 GB request that outlives the Pods ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+spec:
+  accessModes:
+    - ReadWriteOnce          # only one node can write at a time
+  resources:
+    requests:
+      storage: 1Gi           # requested size
+---
+# --- 2. The Deployment: keeps 1 Redis Pod alive ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1                # a single copy: a database is not multiplied like a web app
+  strategy:
+    type: Recreate           # stop the old Pod before creating a new one (only one can write)
+  selector:
+    matchLabels:
+      app: redis             # the Deployment manages the Pods that carry this label
+  template:                  # the template of the Pods to create
+    metadata:
+      labels:
+        app: redis           # the label put on each Pod
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["redis-server", "--appendonly", "yes"]   # write every change to disk
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: /data      # Redis writes its data in /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis-data   # plugs in the storage request defined above
+---
+# --- 3. The Service: the name "redis" on the cluster network ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis                # the application looks for REDIS_HOST=redis: this is that name
+spec:
+  selector:
+    app: redis               # sends the traffic to the Pods labelled app: redis
+  ports:
+    - port: 6379             # Service port
+      targetPort: 6379       # container port
